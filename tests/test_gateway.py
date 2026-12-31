@@ -138,3 +138,10 @@ async def test_remote_http_server_with_credentials(config, tmp_path):
         async with serve(outer) as outer_url, connect(outer_url, AGENT) as client:
             name = "remote__shop__search_orders"
             assert "A-1001" in text(await client.call_tool(name, {"customer": "Ana"}))
+
+
+async def test_rejected_logins_are_logged_without_the_token(config, caplog):
+    async with serve(config) as url, api("wrong-token-value") as http:
+        await http.post(url + "/mcp", json={})
+    assert "rejected request without a valid token from 127.0.0.1" in caplog.text
+    assert "wrong-token-value" not in caplog.text

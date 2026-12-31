@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
+import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Any
@@ -23,6 +24,7 @@ from .audit import AuditError
 from .config import ApproverConfig, ClientConfig, Config
 from .gateway import Gateway
 
+log = logging.getLogger("mcp_gateway")
 _KEY = "mcp_gateway.principal"
 
 
@@ -57,6 +59,8 @@ class RequireToken:
         # Agents reach only the MCP endpoint, approvers reach only the approval API.
         wanted = ApproverConfig if scope["path"].startswith("/approvals") else ClientConfig
         if person is None:
+            address = (scope.get("client") or ["unknown"])[0]
+            log.warning("rejected request without a valid token from %s", address)
             response: Response = JSONResponse(
                 {"error": "a valid bearer token is required"}, 401, {"WWW-Authenticate": "Bearer"}
             )
