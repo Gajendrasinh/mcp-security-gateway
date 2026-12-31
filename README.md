@@ -44,15 +44,18 @@ That is about **97 hours, or $7,275** at $75 an hour. The formula is in [docs/sa
 
 ## Quick start
 
-1. Copy [examples/gateway.yaml](examples/gateway.yaml) to `gateway.yaml` and create the tokens:
+1. Copy the example files and create the tokens:
 
    ```bash
+   cp .env.example .env
+   cp examples/gateway.yaml gateway.yaml
    mcp-gateway token    # run once for each agent and approver
-   export SUPPORT_AGENT_TOKEN_SHA256=... MARIA_TOKEN_SHA256=...
-   export AUDIT_KEY=$(python -c "import secrets; print(secrets.token_hex(32))")
+   python -c "import secrets; print(secrets.token_hex(32))"    # for AUDIT_KEY
    ```
 
-   Keep `AUDIT_KEY` in a secret manager. Without it the log cannot be verified.
+   Put the two token hashes and the `AUDIT_KEY` in `.env`. [.env.example](.env.example) explains every setting.
+   Rules stay in `gateway.yaml`, so that policy changes can be reviewed. Never commit `.env`, and keep a copy
+   of `AUDIT_KEY` in a secret manager. Without it the log cannot be verified.
 
 2. Review the server's tools, pin them and start:
 

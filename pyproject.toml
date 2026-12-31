@@ -4,14 +4,14 @@ build-backend = "hatchling.build"
 
 [project]
 name = "mcp-security-gateway"
-version = "1.0.0"
+version = "1.1.0"
 description = "A policy gateway for MCP: tool allowlists, authorization, human approval and tamper-evident audit logs."
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
 authors = [{ name = "Gajendrasinh" }]
 keywords = ["mcp", "security", "gateway", "ai-agents", "authorization", "audit"]
-dependencies = ["mcp>=2.4,<3", "pydantic>=2.7,<3", "PyYAML>=6,<7", "jsonschema>=4.20,<5", "starlette", "uvicorn", "httpx2", "anyio"]
+dependencies = ["mcp>=2.4,<3", "pydantic>=2.7,<3", "PyYAML>=6,<7", "python-dotenv>=1,<2", "jsonschema>=4.20,<5", "starlette", "uvicorn", "httpx2", "anyio"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "pytest-cov>=5", "ruff>=0.6", "mypy>=1.11", "types-PyYAML", "types-jsonschema"]

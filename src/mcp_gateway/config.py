@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import os
 import re
 from pathlib import Path
 from typing import Any, Literal, Self
@@ -12,6 +11,8 @@ import yaml
 from jsonschema import Draft202012Validator
 from jsonschema.exceptions import SchemaError
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
+
+from .env import CommaList, EnvError, expand, read_settings
 
 SEPARATOR = "__"
 Identifier = Field(pattern=r"^[a-z0-9]+(-[a-z0-9]+)*$")
@@ -93,14 +94,14 @@ class ApprovalConfig(Strict):
 class AuditConfig(Strict):
     path: Path = Path("data/audit.jsonl")
     key: str = Field(min_length=32)
-    redact: list[str] = ["password", "secret", "token", "api_key", "authorization", "card"]
+    redact: CommaList = ["password", "secret", "token", "api_key", "authorization", "card"]
 
 
 class ListenConfig(Strict):
     host: str = "127.0.0.1"
     port: int = Field(default=8080, ge=0, le=65535)
-    allowed_hosts: list[str] = ["127.0.0.1:*", "localhost:*"]
-    allowed_origins: list[str] = []
+    allowed_hosts: CommaList = ["127.0.0.1:*", "localhost:*"]
+    allowed_origins: CommaList = []
 
 
 class Config(Strict):
@@ -132,31 +133,13 @@ class Config(Strict):
         return self
 
 
-_ENV = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}")
-
-
-def _expand_env(value: Any) -> Any:
-    if isinstance(value, dict):
-        return {k: _expand_env(v) for k, v in value.items()}
-    if isinstance(value, list):
-        return [_expand_env(v) for v in value]
-    if not isinstance(value, str):
-        return value
-
-    def lookup(match: re.Match[str]) -> str:
-        found = os.environ.get(match.group(1))
-        if not found:
-            raise ConfigError(f"environment variable {match.group(1)} is not set")
-        return found
-
-    return _ENV.sub(lookup, value)
-
-
 def load_config(path: Path) -> Config:
     """Load a config. Relative file paths are resolved from the config's folder."""
     try:
         raw = yaml.safe_load(path.read_text(encoding="utf-8"))
-        config = Config.model_validate(_expand_env(raw))
+        config = Config.model_validate(expand(raw, read_settings(path.parent)))
+    except EnvError as exc:
+        raise ConfigError(str(exc)) from exc
     except OSError as exc:
         raise ConfigError(f"cannot read {path}: {exc.strerror}") from exc
     except yaml.YAMLError as exc:

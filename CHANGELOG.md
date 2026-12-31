@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.0
+
+- Settings can come from a `.env` file. `.env.example` lists all of them
+- `${NAME:-default}` and comma-separated lists in config files
+
 ## 1.0.0
 
 - Role based tool rules with argument conditions, default deny

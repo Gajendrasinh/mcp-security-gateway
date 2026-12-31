@@ -1,8 +1,10 @@
 # Copy to gateway.yaml, then run: mcp-gateway validate && mcp-gateway lock && mcp-gateway serve
+# Values come from .env, see .env.example. Rules stay here, so that policy changes are reviewed.
 servers:
   shop: # tools become shop__<tool name>
     command: python
     args: ["-m", "mcp_gateway.demo_server"]
+    timeout_seconds: ${SHOP_TIMEOUT_SECONDS:-30}
   # github:
   #   url: https://mcp.example.com/mcp
   #   headers:
@@ -13,7 +15,7 @@ clients:
   - id: support-agent
     token_sha256: ${SUPPORT_AGENT_TOKEN_SHA256}
     roles: [support]
-    calls_per_minute: 60
+    calls_per_minute: ${SUPPORT_AGENT_CALLS_PER_MINUTE:-60}
 approvers:
   - id: maria
     token_sha256: ${MARIA_TOKEN_SHA256}
@@ -35,11 +37,20 @@ rules:
       amount: { type: number, exclusiveMinimum: 100, maximum: 5000 }
 
 audit:
-  path: data/audit.jsonl
-  key: ${AUDIT_KEY} # 32 or more random characters
+  path: ${AUDIT_PATH:-data/audit.jsonl}
+  key: ${AUDIT_KEY}
+  redact: ${AUDIT_REDACT:-password,secret,token,api_key,authorization,card}
+
+approvals:
+  database: ${APPROVALS_DATABASE:-data/approvals.db}
+  expires_seconds: ${APPROVALS_EXPIRES_SECONDS:-900}
+  max_pending_per_client: ${APPROVALS_MAX_PENDING_PER_CLIENT:-20}
 
 listen:
-  host: 127.0.0.1
-  port: 8080
-  # Behind a reverse proxy, add the public host name:
-  # allowed_hosts: ["mcp.example.com"]
+  host: ${LISTEN_HOST:-127.0.0.1}
+  port: ${LISTEN_PORT:-8080}
+  allowed_hosts: ${LISTEN_ALLOWED_HOSTS:-127.0.0.1:*,localhost:*}
+  allowed_origins: ${LISTEN_ALLOWED_ORIGINS:-}
+
+lockfile: ${TOOLS_LOCKFILE:-tools.lock.json}
+max_result_bytes: ${MAX_RESULT_BYTES:-1000000}
