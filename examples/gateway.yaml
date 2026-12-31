@@ -1,0 +1,45 @@
+# Copy to gateway.yaml, then run: mcp-gateway validate && mcp-gateway lock && mcp-gateway serve
+servers:
+  shop: # tools become shop__<tool name>
+    command: python
+    args: ["-m", "mcp_gateway.demo_server"]
+  # github:
+  #   url: https://mcp.example.com/mcp
+  #   headers:
+  #     Authorization: Bearer ${GITHUB_MCP_TOKEN}
+
+# Create each token with: mcp-gateway token
+clients:
+  - id: support-agent
+    token_sha256: ${SUPPORT_AGENT_TOKEN_SHA256}
+    roles: [support]
+    calls_per_minute: 60
+approvers:
+  - id: maria
+    token_sha256: ${MARIA_TOKEN_SHA256}
+
+# Nothing is allowed by default. If several rules match, deny beats approve, and approve beats allow.
+rules:
+  - roles: [support]
+    tools: ["shop__search_*"]
+    action: allow
+  - roles: [support]
+    tools: [shop__refund]
+    action: allow
+    when:
+      amount: { type: number, minimum: 0, maximum: 100 }
+  - roles: [support]
+    tools: [shop__refund]
+    action: approve
+    when:
+      amount: { type: number, exclusiveMinimum: 100, maximum: 5000 }
+
+audit:
+  path: data/audit.jsonl
+  key: ${AUDIT_KEY} # 32 or more random characters
+
+listen:
+  host: 127.0.0.1
+  port: 8080
+  # Behind a reverse proxy, add the public host name:
+  # allowed_hosts: ["mcp.example.com"]

@@ -1,0 +1,13 @@
+__pycache__/
+*.egg-info/
+.venv/
+dist/
+build/
+.coverage
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.env
+data/
+*.db
+audit.jsonl
