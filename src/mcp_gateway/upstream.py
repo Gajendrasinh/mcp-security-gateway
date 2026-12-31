@@ -95,6 +95,16 @@ class Upstream:
             await anyio.sleep(backoff)
             backoff = min(backoff * 2, MAX_BACKOFF_SECONDS)
 
+    def _drop(self, client: Client) -> None:
+        """Stop using a failed connection now. ``run`` closes it, which can take a while.
+
+        A late failure of an old connection must not affect the one that replaced it.
+        """
+        if self._client is client:
+            self._client = None
+            self._tools = {}
+            self._broken.set()
+
     async def _list(self, client: Client) -> None:
         tools: dict[str, Tool] = {}
         cursor: str | None = None
@@ -119,8 +129,7 @@ class Upstream:
                     await self._list(client)
                 except Exception as exc:
                     log.warning("cannot refresh tools of %s: %s", self.name, type(exc).__name__)
-                    self._tools = {}
-                    self._broken.set()
+                    self._drop(client)
             return self._tools
 
     async def call(self, tool: str, arguments: dict[str, Any]) -> CallToolResult:
@@ -134,11 +143,11 @@ class Upstream:
             if exc.code == REQUEST_TIMEOUT:
                 raise UpstreamError("timed out, the tool may still have run", sent=True) from exc
             if exc.code == CONNECTION_CLOSED:
-                self._broken.set()
+                self._drop(client)
                 raise UpstreamError("connection lost, the tool may have run", sent=True) from exc
             raise UpstreamError("server rejected the call", sent=True) from exc
         except Exception as exc:
-            self._broken.set()
+            self._drop(client)
             raise UpstreamError("connection failed, the tool may have run", sent=True) from exc
 
 
